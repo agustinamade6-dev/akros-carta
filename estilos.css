@@ -203,19 +203,7 @@ main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding
   font-variant-numeric: tabular-nums;
 }
 
-/* Combo (tiene descripción): nombre en azul, mayúsculas espaciadas; lo que incluye, en marrón debajo. */
-.item-combo { padding: 0.75rem 0; }
-.item-combo .item-nombre {
-  font-family: var(--serif-titulos);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--azul);
-}
-.item-descripcion { margin: 0.2rem 0 0; font-size: 1rem; font-weight: 500; color: var(--marron); }
-
-/* Renglón de lista (sin descripción): viñeta y letra de máquina espaciada, en marrón. */
+/* Renglón: viñeta y letra de máquina espaciada, en marrón; lo que incluye, chico debajo (alineado con el nombre). */
 .item-lista { padding: 0.32rem 0; }
 .item-lista .item-nombre {
   font-family: var(--serif-titulos);
@@ -225,6 +213,7 @@ main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding
   color: var(--marron);
 }
 .item-lista .item-nombre::before { content: "•"; margin-right: 0.55rem; color: var(--marron); }
+.item-descripcion { margin: 0.1rem 0 0.15rem 1.05rem; font-size: 0.9rem; font-weight: 500; line-height: 1.35; color: var(--marron); opacity: 0.85; }
 
 .proximamente {
   margin: 1.4rem 0 0;

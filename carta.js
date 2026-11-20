@@ -175,11 +175,12 @@ function crear(etiqueta, clase, contenido) {
 }
 
 /**
- * Renglón de carta, como en la impresa: con descripción (los combos) va el nombre destacado y lo que incluye debajo;
- * sin descripción, un renglón de lista con viñeta. El precio, si lo hay, a la derecha. Foto chica opcional.
+ * Renglón de carta, como en la impresa: viñeta, nombre, línea de puntos y precio a la derecha; la descripción (lo que
+ * incluye) va chica debajo. Todos los productos iguales: antes uno con descripción salía como título grande en
+ * mayúsculas y casi sin puntos (Pastafrola "Porción", los sándwiches). Foto chica opcional.
  */
 function renglonProducto(producto) {
-  const renglon = crear('article', `item ${producto.descripcion ? 'item-combo' : 'item-lista'}${producto.imagen ? ' con-foto' : ''}`);
+  const renglon = crear('article', `item item-lista${producto.imagen ? ' con-foto' : ''}`);
   if (producto.imagen) {
     const img = document.createElement('img');
     img.className = 'item-foto';
