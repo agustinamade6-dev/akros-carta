@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   formatPesos, imagenSegura, normalizarCarta, filtrarCarta, formatFecha, seccionDelMomento, textoHorario, minutosEnArgentina,
-  mostrarTituloCategoria,
+  mostrarTituloCategoria, cartaMasReciente,
 } from './carta.js';
 
 const NBSP = / /g;
@@ -173,4 +173,25 @@ test('mostrarTituloCategoria: como en la carta impresa, no repite títulos', () 
   // "Cafetería" se llama igual que su sección (sin importar el acento).
   assert.deepEqual(visibles(cafeteria), ['Cositas', 'Bebidas frías', 'Sandwichitos']);
   assert.equal(mostrarTituloCategoria({ nombre: 'Cafeteria', categorias: [{}, {}] }, { nombre: 'Cafetería' }), false);
+});
+
+test('cartaMasReciente: sin Supabase, la publicada más recientemente entre la del celular y el respaldo', () => {
+  const vieja = { ...ejemplo(), publicadaEn: '2026-11-01T10:00:00.000Z' };
+  const nueva = { ...ejemplo(), publicadaEn: '2026-11-20T20:46:44.603Z' };
+  assert.equal(cartaMasReciente(vieja, nueva), nueva);
+  assert.equal(cartaMasReciente(nueva, vieja), nueva);
+  // Primera visita (nada guardado en el celular): el respaldo del sitio.
+  assert.equal(cartaMasReciente(null, vieja), vieja);
+  // Una carta sin fecha cuenta como la más vieja; lo que no es una carta se ignora.
+  const sinFecha = { ...ejemplo(), publicadaEn: undefined };
+  assert.equal(cartaMasReciente(sinFecha, vieja), vieja);
+  assert.equal(cartaMasReciente({ hola: 1 }, sinFecha), sinFecha);
+  assert.equal(cartaMasReciente(null, null), null);
+});
+
+test('carta-respaldo.json: una carta válida, publicada por el POS (la que se muestra si Supabase no responde)', () => {
+  const respaldo = JSON.parse(fs.readFileSync(new URL('./carta-respaldo.json', import.meta.url)));
+  const carta = normalizarCarta(respaldo);
+  assert.ok(carta.secciones.length > 0);
+  assert.ok(Number.isFinite(Date.parse(respaldo.publicadaEn)));
 });

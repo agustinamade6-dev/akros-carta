@@ -1,6 +1,6 @@
 // Carta digital de AKROS Café: lee carta.json (publicado por el POS) y la muestra para el celular del cliente.
 // Todo dato de la carta se inserta con textContent, nunca como HTML.
-import { URL_CARTA } from './config.js';
+import { URL_CARTA, URL_RESPALDO } from './config.js';
 
 const SIN_DECIMALES = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 const CON_DECIMALES = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -157,6 +157,30 @@ export function mostrarTituloCategoria(seccion, categoria) {
 }
 
 /** "25/10/2026, 15:30", en hora de Argentina. */
+/**
+ * Sin la carta publicada (Supabase no responde): de las cartas a mano (la guardada en el celular y la copia de respaldo
+ * del sitio), la publicada más recientemente. Las que no son cartas válidas se ignoran. null si no hay ninguna.
+ */
+export function cartaMasReciente(...candidatas) {
+  let mejor = null;
+  let fechaMejor = -Infinity;
+  for (const datos of candidatas) {
+    if (!datos) continue;
+    try {
+      normalizarCarta(datos);
+    } catch {
+      continue;
+    }
+    const fecha = Date.parse(datos.publicadaEn);
+    const valor = Number.isFinite(fecha) ? fecha : -Infinity;
+    if (mejor === null || valor > fechaMejor) {
+      mejor = datos;
+      fechaMejor = valor;
+    }
+  }
+  return mejor;
+}
+
 export function formatFecha(fecha) {
   return new Intl.DateTimeFormat('es-AR', {
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -255,6 +279,16 @@ async function pedirCarta() {
   return datos;
 }
 
+/** La copia de respaldo del sitio (null si tampoco está). */
+async function pedirRespaldo() {
+  try {
+    const respuesta = await fetch(URL_RESPALDO, { cache: 'no-cache' });
+    return respuesta.ok ? await respuesta.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function iniciar() {
   const contenedor = document.getElementById('carta');
   const pestanias = document.getElementById('secciones');
@@ -266,8 +300,9 @@ async function iniciar() {
   try {
     datos = await pedirCarta();
   } catch {
-    // Señal débil: se muestra la última carta vista en este celular, avisando que puede estar desactualizada.
-    datos = leerGuardada();
+    // Señal débil o Supabase sin responder (p. ej., proyecto pausado): la más nueva entre la última carta vista en este
+    // celular y la copia de respaldo del sitio, avisando que puede estar desactualizada.
+    datos = cartaMasReciente(leerGuardada(), await pedirRespaldo());
     if (!datos) {
       estado.replaceChildren(crear('p', 'aviso', 'No pudimos cargar la carta. Revisá tu conexión.'));
       const reintentar = crear('button', 'boton', 'Reintentar');
@@ -276,7 +311,7 @@ async function iniciar() {
       estado.append(reintentar);
       return;
     }
-    pie.textContent = 'Sin conexión: puede que algunos precios no estén actualizados.';
+    pie.textContent = 'Puede que algunos precios no estén actualizados.';
   }
 
   let carta;

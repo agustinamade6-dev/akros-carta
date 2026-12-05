@@ -1,0 +1,51 @@
+# Cada 3 días pide la carta publicada a Supabase. Dos cosas:
+# 1. Supabase (plan gratis) pausa un proyecto tras 7 días sin actividad: este pedido lo mantiene despierto.
+# 2. Si la carta publicada cambió, actualiza carta-respaldo.json (la copia que muestra la página si Supabase no
+#    responde) y Vercel la publica sola.
+# Si Supabase no responde (p. ej., ya está pausado), la tarea falla y GitHub manda un mail: hay que entrar a
+# supabase.com → proyecto akros-carta → "Restore project".
+name: Mantener Supabase despierto
+
+on:
+  schedule:
+    - cron: '23 11 */3 * *' # 08:23 de Argentina, cada 3 días
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  carta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pedir la carta publicada
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 --max-time 60 \
+            "https://wkhgfdufvebeoombwlra.supabase.co/storage/v1/object/public/carta/carta.json" \
+            -o /tmp/carta.json
+
+      - name: Revisar que sea una carta válida
+        run: |
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            import { normalizarCarta } from './carta.js';
+            const datos = JSON.parse(fs.readFileSync('/tmp/carta.json', 'utf8'));
+            const carta = normalizarCarta(datos);
+            if (carta.secciones.length === 0) throw new Error('La carta publicada no tiene secciones');
+            console.log('Carta publicada el', datos.publicadaEn, '-', carta.secciones.length, 'secciones');
+          "
+
+      - name: Actualizar la copia de respaldo si cambió
+        run: |
+          if cmp -s /tmp/carta.json carta-respaldo.json; then
+            echo "La copia de respaldo ya está al día."
+            exit 0
+          fi
+          cp /tmp/carta.json carta-respaldo.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add carta-respaldo.json
+          git commit -m "chore: copia de respaldo de la carta al día"
+          git push

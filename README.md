@@ -14,6 +14,14 @@ flowchart LR
 Si el local se queda sin internet, la carta sigue funcionando con la última versión publicada.
 Si el que se queda sin señal es el cliente, ve la última carta que abrió en su celular, con un aviso.
 
+**Si Supabase no responde** (el plan gratis pausa el proyecto tras 7 días sin actividad), la página muestra la más
+nueva entre la carta guardada en el celular y `carta-respaldo.json` (una copia en este mismo sitio), con un aviso.
+La tarea de GitHub `.github/workflows/mantener-supabase.yml` pide la carta cada 3 días: mantiene el proyecto despierto
+y, si la carta publicada cambió, actualiza `carta-respaldo.json` (Vercel la publica sola). Si Supabase ya está pausado,
+la tarea falla y GitHub avisa por mail: entrar a supabase.com → proyecto akros-carta → "Restore project". GitHub apaga
+las tareas programadas de un repositorio sin cambios en 60 días: si llega ese aviso por mail, tocar "Enable workflow" en
+Actions.
+
 ## Cómo se ve
 
 - Arriba, el buscador y las **secciones** como pestañas: Desayunos y Meriendas, Cafetería (con Cositas, Bebidas frías y
@@ -29,7 +37,8 @@ npm run dev     # http://localhost:4000
 npm test        # pruebas (node --test, sin dependencias)
 ```
 
-`config.js` dice de dónde se lee la carta: por ahora `carta-ejemplo.json`, después la URL pública de Supabase.
+`config.js` dice de dónde se lee la carta (la URL pública de Supabase; para desarrollar sin internet,
+`carta-ejemplo.json`) y dónde está la copia de respaldo.
 
 ## Formato de `carta.json` (versión 2)
 
